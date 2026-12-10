@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In / Sign Up Modal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Smooth modal entrance and exit transitions */
+    .modal-backdrop {
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .modal-backdrop.hidden-modal {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .modal-card {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    .modal-backdrop.hidden-modal .modal-card {
+      transform: scale(0.95) translateY(10px);
+      opacity: 0;
+    }
+
+    /* Smooth collapsible Full Name field */
+    .name-field-wrapper {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.28s ease, opacity 0.22s ease, margin 0.28s ease;
+      margin-bottom: 0;
+    }
+    .name-field-wrapper.expanded {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-bottom: 1rem;
+    }
+    .name-field-inner {
+      overflow: hidden;
+    }
+
+    /* Toast notification animation */
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.25s ease forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-indigo-50/50 to-slate-200 text-slate-900 flex flex-col items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Background Page Content / Reopen Trigger -->
+  <div class="text-center max-w-md mx-auto space-y-5">
+    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+      </svg>
+    </div>
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Authentication Pop-Up Demo</h1>
+      <p class="text-sm text-slate-600 mt-1.5">Click below to open the Sign In / Sign Up modal with Email, Google, and Facebook options.</p>
+    </div>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <button
+        type="button"
+        onclick="openModal('signin')"
+        class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+      >
+        Open Sign In
+      </button>
+      <button
+        type="button"
+        onclick="openModal('signup')"
+        class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-800 border border-slate-200 text-sm font-semibold shadow-sm transition-all cursor-pointer"
+      >
+        Open Sign Up
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div
+    id="authModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+    class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm overflow-y-auto"
+  >
+    <!-- Modal Card -->
+    <div class="modal-card relative w-full max-w-md rounded-2xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 my-auto">
+      
+      <!-- Close Button -->
+      <button
+        type="button"
+        id="closeModalBtn"
+        aria-label="Close modal"
+        class="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Mode Switcher Tabs (Sign In / Sign Up) -->
+      <div class="relative grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-6 mt-1">
+        <div
+          id="tabIndicator"
+          class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm transition-transform duration-200 ease-out"
+        ></div>
+        <button
+          type="button"
+          id="tabSignIn"
+          onclick="switchMode('signin')"
+          class="relative z-10 py-2 text-sm font-semibold text-slate-900 transition-colors cursor-pointer"
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          id="tabSignUp"
+          onclick="switchMode('signup')"
+          class="relative z-10 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+        >
+          Sign Up
+        </button>
+      </div>
+
+      <!-- Dynamic Header -->
+      <div class="text-center mb-6">
+        <h2 id="modalTitle" class="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h2>
+        <p id="modalSubtitle" class="text-sm text-slate-500 mt-1">Enter your credentials to access your account</p>
+      </div>
+
+      <!-- Email & Password Form -->
+      <form id="authForm" novalidate>
+        <!-- Full Name Field (Visible only in Sign Up mode) -->
+        <div id="nameFieldWrapper" class="name-field-wrapper">
+          <div class="name-field-inner">
+            <label for="fullName" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              Full Name
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                id="fullName"
+                name="fullName"
+                placeholder="Alex Morgan"
+                autocomplete="name"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 transition-all"
+              />
+            </div>
+            <p id="nameError" class="hidden text-xs text-rose-600 mt-1"></p>
+          </div>
+        </div>
+
+        <!-- Email Input -->
+        <div class="mb-4">
+          <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+            Email Address
+          </label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+              </svg>
+            </span>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 transition-all"
+            />
+          </div>
+          <p id="emailError" class="hidden text-xs text-rose-600 mt-1"></p>
+        </div>
+
+        <!-- Password Input -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Password
+            </label>
+            <button
+              type="button"
+              id="forgotPasswordBtn"
+              onclick="handleForgotPassword()"
+              class="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer"
+            >
+              Forgot password?
+            </button>
+          </div>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-3 focus:ring-indigo-500/15 transition-all"
+            />
+            <!-- Show / Hide Password Toggle -->
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              aria-label="Toggle password visibility"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+            >
+              <!-- Eye Icon -->
+              <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <!-- Eye Off Icon -->
+              <svg id="eyeOffIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+          <p id="passwordError" class="hidden text-xs text-rose-600 mt-1"></p>
+        </div>
+
+        <!-- Primary Email Submit Button -->
+        <button
+          type="submit"
+          id="submitBtn"
+          class="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm py-3 px-4 shadow-md shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <span id="submitBtnText">Sign In with Email</span>
+          <svg id="submitSpinner" class="hidden animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Divider ("or continue with") -->
+      <div class="relative my-6">
+        <div class="absolute inset-0 flex items-center" aria-hidden="true">
+          <div class="w-full border-t border-slate-200"></div>
+        </div>
+        <div class="relative flex justify-center text-xs uppercase tracking-wider">
+          <span class="bg-white px-3 text-slate-400 font-medium">or continue with</span>
+        </div>
+      </div>
+
+      <!-- Social Auth Buttons (Google & Facebook) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Google Button -->
+        <button
+          type="button"
+          id="googleAuthBtn"
+          onclick="handleSocialAuth('Google')"
+          class="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition-all cursor-pointer"
+        >
+          <!-- Official Multi-Color Google G SVG -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.01v3.14C3.05 21.23 7.24 24 12 24z" />
+            <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.01C.37 7.45 0 8.88 0 10.39s.37 2.94 1.01 4.21l4.02-3.14z" transform="translate(0 1.29)" />
+            <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.77 1.01 6.82l4.02 3.14c.98-2.94 3.73-5.21 6.97-5.21z" />
+          </svg>
+          <span>Google</span>
+        </button>
+
+        <!-- Facebook Button -->
+        <button
+          type="button"
+          id="facebookAuthBtn"
+          onclick="handleSocialAuth('Facebook')"
+          class="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition-all cursor-pointer"
+        >
+          <!-- Official Facebook F SVG -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+          </svg>
+          <span>Facebook</span>
+        </button>
+      </div>
+
+      <!-- Bottom Switch Prompt -->
+      <p class="text-center text-xs text-slate-500 mt-6">
+        <span id="bottomPromptText">Don't have an account?</span>
+        <button
+          type="button"
+          id="bottomSwitchBtn"
+          onclick="toggleMode()"
+          class="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline ml-1 cursor-pointer"
+        >
+          Sign up
+        </button>
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Feedback Container -->
+  <div
+    id="toastContainer"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"
+  ></div>
+
+  <script>
+    // State
+    let currentMode = 'signin'; // 'signin' | 'signup'
+
+    // DOM Elements
+    const authModal = document.getElementById('authModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const tabIndicator = document.getElementById('tabIndicator');
+    const tabSignIn = document.getElementById('tabSignIn');
+    const tabSignUp = document.getElementById('tabSignUp');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const nameFieldWrapper = document.getElementById('nameFieldWrapper');
+    const fullNameInput = document.getElementById('fullName');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitBtnText = document.getElementById('submitBtnText');
+    const submitSpinner = document.getElementById('submitSpinner');
+    const bottomPromptText = document.getElementById('bottomPromptText');
+    const bottomSwitchBtn = document.getElementById('bottomSwitchBtn');
+    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const eyeOffIcon = document.getElementById('eyeOffIcon');
+    const authForm = document.getElementById('authForm');
+
+    // Error elements
+    const nameError = document.getElementById('nameError');
+    const emailError = document.getElementById('emailError');
+    const passwordError = document.getElementById('passwordError');
+
+    // Open & Close Modal
+    function openModal(mode = 'signin') {
+      switchMode(mode);
+      authModal.classList.remove('hidden-modal');
+      setTimeout(() => {
+        if (mode === 'signup') {
+          fullNameInput.focus();
+        } else {
+          emailInput.focus();
+        }
+      }, 150);
+    }
+
+    function closeModal() {
+      authModal.classList.add('hidden-modal');
+      clearErrors();
+    }
+
+    closeModalBtn.addEventListener('click', closeModal);
+
+    // Close when clicking backdrop outside card
+    authModal.addEventListener('click', (e) => {
+      if (e.target === authModal) {
+        closeModal();
+      }
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !authModal.classList.contains('hidden-modal')) {
+        closeModal();
+      }
+    });
+
+    // Switch between Sign In & Sign Up
+    function switchMode(mode) {
+      currentMode = mode;
+      clearErrors();
+
+      if (mode === 'signin') {
+        tabIndicator.style.transform = 'translateX(0%)';
+        tabSignIn.classList.replace('text-slate-500', 'text-slate-900');
+        tabSignUp.classList.replace('text-slate-900', 'text-slate-500');
+
+        modalTitle.textContent = 'Welcome back';
+        modalSubtitle.textContent = 'Enter your credentials to access your account';
+        nameFieldWrapper.classList.remove('expanded');
+        fullNameInput.required = false;
+        forgotPasswordBtn.classList.remove('hidden');
+        passwordInput.setAttribute('autocomplete', 'current-password');
+        submitBtnText.textContent = 'Sign In with Email';
+        bottomPromptText.textContent = "Don't have an account?";
+        bottomSwitchBtn.textContent = 'Sign up';
+      } else {
+        tabIndicator.style.transform = 'translateX(100%)';
+        tabSignUp.classList.replace('text-slate-500', 'text-slate-900');
+        tabSignIn.classList.replace('text-slate-900', 'text-slate-500');
+
+        modalTitle.textContent = 'Create an account';
+        modalSubtitle.textContent = 'Sign up with your email or social account';
+        nameFieldWrapper.classList.add('expanded');
+        fullNameInput.required = true;
+        forgotPasswordBtn.classList.add('hidden');
+        passwordInput.setAttribute('autocomplete', 'new-password');
+        submitBtnText.textContent = 'Sign Up with Email';
+        bottomPromptText.textContent = 'Already have an account?';
+        bottomSwitchBtn.textContent = 'Sign in';
+      }
+    }
+
+    function toggleMode() {
+      switchMode(currentMode === 'signin' ? 'signup' : 'signin');
+    }
+
+    // Show / Hide Password Toggle
+    togglePasswordBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      eyeIcon.classList.toggle('hidden', isPassword);
+      eyeOffIcon.classList.toggle('hidden', !isPassword);
+    });
+
+    // Validation Helpers
+    function showError(inputEl, errorEl, message) {
+      inputEl.classList.add('border-rose-400', 'focus:border-rose-500', 'focus:ring-rose-500/15');
+      inputEl.classList.remove('border-slate-200', 'focus:border-indigo-500', 'focus:ring-indigo-500/15');
+      errorEl.textContent = message;
+      errorEl.classList.remove('hidden');
+    }
+
+    function clearFieldError(inputEl, errorEl) {
+      inputEl.classList.remove('border-rose-400', 'focus:border-rose-500', 'focus:ring-rose-500/15');
+      inputEl.classList.add('border-slate-200', 'focus:border-indigo-500', 'focus:ring-indigo-500/15');
+      errorEl.classList.add('hidden');
+    }
+
+    function clearErrors() {
+      clearFieldError(fullNameInput, nameError);
+      clearFieldError(emailInput, emailError);
+      clearFieldError(passwordInput, passwordError);
+    }
+
+    fullNameInput.addEventListener('input', () => clearFieldError(fullNameInput, nameError));
+    emailInput.addEventListener('input', () => clearFieldError(emailInput, emailError));
+    passwordInput.addEventListener('input', () => clearFieldError(passwordInput, passwordError));
+
+    // Form Submission
+    authForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      let isValid = true;
+      const nameVal = fullNameInput.value.trim();
+      const emailVal = emailInput.value.trim();
+      const passwordVal = passwordInput.value;
+
+      if (currentMode === 'signup' && nameVal.length < 2) {
+        showError(fullNameInput, nameError, 'Please enter your full name.');
+        isValid = false;
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(emailVal)) {
+        showError(emailInput, emailError, 'Please enter a valid email address.');
+        isValid = false;
+      }
+
+      if (passwordVal.length < 6) {
+        showError(passwordInput, passwordError, 'Password must be at least 6 characters.');
+        isValid = false;
+      }
+
+      if (!isValid) return;
+
+      // Simulate API request
+      submitBtn.disabled = true;
+      submitSpinner.classList.remove('hidden');
+      submitBtnText.textContent = currentMode === 'signin' ? 'Signing in...' : 'Creating account...';
+
+      setTimeout(() => {
+        submitBtn.disabled = false;
+        submitSpinner.classList.add('hidden');
+        submitBtnText.textContent = currentMode === 'signin' ? 'Sign In with Email' : 'Sign Up with Email';
+
+        const actionLabel = currentMode === 'signin' ? 'Signed in' : 'Account created';
+        showToast(`${actionLabel} successfully as ${emailVal}`, 'success');
+        authForm.reset();
+        closeModal();
+      }, 900);
+    });
+
+    // Social Auth Click Handler (Google / Facebook)
+    function handleSocialAuth(provider) {
+      const action = currentMode === 'signin' ? 'Signing in' : 'Signing up';
+      showToast(`${action} with ${provider}...`, 'info');
+
+      setTimeout(() => {
+        showToast(`Connected with ${provider} successfully!`, 'success');
+        closeModal();
+      }, 900);
+    }
+
+    // Forgot Password Handler
+    function handleForgotPassword() {
+      const emailVal = emailInput.value.trim();
+      if (emailVal && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        showToast(`Password reset link sent to ${emailVal}`, 'info');
+      } else {
+        showToast('Enter your email above first to receive a reset link.', 'info');
+        emailInput.focus();
+      }
+    }
+
+    // Toast Notification Helper
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const iconSvg =
+        type === 'success'
+          ? `<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>`
+          : `<svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>`;
+
+      toast.className =
+        'toast-enter pointer-events-auto flex items-center gap-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 shadow-xl border border-slate-800';
+      toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
