@@ -1,6 +1,6 @@
 /* =========================================================
    EPatraSeva — main.js
-   Handles: Slider, FAQ, Mobile Menu, login.html Modal & Redirections
+   Handles: Slider, FAQ, Mobile Menu, Auth Modal & Redirections
    ========================================================= */
 
 (function () {
@@ -8,161 +8,312 @@
 
   document.addEventListener('DOMContentLoaded', () => {
 
-    /* ---------- 0. LOGIN.HTML POPUP MODAL (TEST MODE) ---------- */
+    /* ---------- 0. AUTH POPUP MODAL (TEST MODE - NO API YET) ---------- */
     let pendingAction = null;
 
-    // Change to true or set localStorage.setItem('epatraseva_logged_in', '1') to test signed-in state
     function isUserLoggedIn() {
       return localStorage.getItem('epatraseva_logged_in') === '1';
     }
 
-    function ensureLoginModal() {
-      if (document.getElementById('epLoginModalBackdrop')) return;
+    function ensureAuthModal() {
+      if (document.getElementById('epAuthModalBackdrop')) return;
 
       const style = document.createElement('style');
       style.textContent = `
-        #epLoginModalBackdrop {
+        #epAuthModalBackdrop {
           position: fixed;
           inset: 0;
-          z-index: 9999;
+          z-index: 99999;
           background: rgba(15, 23, 42, 0.65);
           backdrop-filter: blur(4px);
           display: none;
           align-items: center;
           justify-content: center;
           padding: 16px;
+          font-family: 'Poppins', system-ui, -apple-system, sans-serif;
         }
-        #epLoginModalBackdrop.open {
+        #epAuthModalBackdrop.open {
           display: flex;
         }
-        #epLoginModalBox {
+        #epAuthModalCard {
           position: relative;
           width: 100%;
-          max-width: 480px;
-          height: 85vh;
-          max-height: 680px;
+          max-width: 420px;
           background: #ffffff;
-          border-radius: 14px;
-          overflow: hidden;
-          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-          display: flex;
-          flex-direction: column;
+          color: #1f2937;
+          border-radius: 16px;
+          padding: 26px 24px 22px;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
         }
-        #epLoginModalBar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 8px 12px;
-          background: #f8fafc;
-          border-bottom: 1px solid #e2e8f0;
-          font-family: system-ui, -apple-system, sans-serif;
-          font-size: 12px;
-          color: #475569;
-        }
-        #epDemoLoginBtn {
-          background: #16a34a;
-          color: #ffffff;
+        #epAuthClose {
+          position: absolute;
+          top: 14px;
+          right: 14px;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
           border: none;
-          border-radius: 6px;
-          padding: 5px 10px;
-          font-size: 12px;
-          font-weight: 600;
-          cursor: pointer;
-        }
-        #epDemoLoginBtn:hover {
-          background: #15803d;
-        }
-        #epLoginModalClose {
-          background: #e2e8f0;
-          color: #0f172a;
-          border: none;
-          border-radius: 6px;
-          width: 28px;
-          height: 28px;
-          font-size: 16px;
+          background: #f1f5f9;
+          color: #334155;
+          font-size: 20px;
           line-height: 1;
           cursor: pointer;
         }
-        #epLoginModalClose:hover {
-          background: #cbd5e1;
+        #epAuthClose:hover {
+          background: #e2e8f0;
         }
-        #epLoginIframe {
-          width: 100%;
-          height: 100%;
+        .ep-modal-title {
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: #0b3d91;
+          text-align: center;
+          margin-bottom: 4px;
+        }
+        .ep-modal-sub {
+          font-size: 0.85rem;
+          color: #6b7280;
+          text-align: center;
+          margin-bottom: 14px;
+        }
+        .ep-mode-tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          background: #f1f5f9;
+          padding: 4px;
+          border-radius: 10px;
+          margin-bottom: 16px;
+        }
+        .ep-mode-tab {
           border: none;
+          background: transparent;
+          padding: 8px;
+          border-radius: 8px;
+          font-weight: 600;
+          font-size: 0.9rem;
+          color: #64748b;
+          cursor: pointer;
+          font-family: inherit;
+        }
+        .ep-mode-tab.active {
+          background: #ffffff;
+          color: #0b3d91;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        .ep-form-group {
+          margin-bottom: 12px;
+        }
+        .ep-form-group label {
+          display: block;
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: #374151;
+          margin-bottom: 4px;
+        }
+        .ep-form-group input {
+          width: 100%;
+          padding: 10px 12px;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          font-size: 0.92rem;
+          font-family: inherit;
+        }
+        .ep-form-group input:focus {
+          outline: none;
+          border-color: #0b3d91;
+        }
+        .ep-email-submit {
+          width: 100%;
+          padding: 11px;
+          border: none;
+          border-radius: 8px;
+          background: #0b3d91;
+          color: #ffffff;
+          font-weight: 600;
+          font-size: 0.95rem;
+          cursor: pointer;
+          margin-top: 4px;
+          font-family: inherit;
+        }
+        .ep-email-submit:hover {
+          background: #072a66;
+        }
+        .ep-divider {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 16px 0;
+          color: #94a3b8;
+          font-size: 0.78rem;
+        }
+        .ep-divider::before,
+        .ep-divider::after {
+          content: "";
           flex: 1;
+          height: 1px;
+          background: #e2e8f0;
+        }
+        .ep-social-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .ep-social-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 10px;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          background: #ffffff;
+          color: #1f2937;
+          font-weight: 600;
+          font-size: 0.88rem;
+          cursor: pointer;
+          font-family: inherit;
+        }
+        .ep-social-btn:hover {
+          background: #f8fafc;
+        }
+        .ep-test-note {
+          margin-top: 12px;
+          text-align: center;
+          font-size: 0.74rem;
+          color: #94a3b8;
         }
       `;
       document.head.appendChild(style);
 
-      const modal = document.createElement('div');
-      modal.id = 'epLoginModalBackdrop';
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.innerHTML = `
-        <div id="epLoginModalBox">
-          <div id="epLoginModalBar">
-            <span>Test Mode — No API Connected</span>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <button type="button" id="epDemoLoginBtn">Simulate Sign In</button>
-              <button type="button" id="epLoginModalClose" aria-label="Close popup">&times;</button>
-            </div>
+      const backdrop = document.createElement('div');
+      backdrop.id = 'epAuthModalBackdrop';
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      backdrop.innerHTML = `
+        <div id="epAuthModalCard">
+          <button type="button" id="epAuthClose" aria-label="Close">&times;</button>
+          <div class="ep-modal-title" id="epModalTitle">Sign In to EPatraSeva</div>
+          <div class="ep-modal-sub">Continue to generate or manage your self-declaration</div>
+
+          <div class="ep-mode-tabs">
+            <button type="button" class="ep-mode-tab active" data-auth-mode="signin">Sign In</button>
+            <button type="button" class="ep-mode-tab" data-auth-mode="signup">Sign Up</button>
           </div>
-          <iframe id="epLoginIframe" src="login.html" title="Sign In or Sign Up"></iframe>
+
+          <form id="epEmailAuthForm">
+            <div class="ep-form-group" id="epNameGroup" style="display:none;">
+              <label for="epAuthName">Full Name</label>
+              <input type="text" id="epAuthName" placeholder="Enter your full name" />
+            </div>
+            <div class="ep-form-group">
+              <label for="epAuthEmail">Email Address</label>
+              <input type="email" id="epAuthEmail" placeholder="you@example.com" required />
+            </div>
+            <div class="ep-form-group">
+              <label for="epAuthPassword">Password</label>
+              <input type="password" id="epAuthPassword" placeholder="Enter password" required />
+            </div>
+            <button type="submit" class="ep-email-submit" id="epEmailSubmitBtn">Sign In with Email</button>
+          </form>
+
+          <div class="ep-divider"><span>OR CONTINUE WITH</span></div>
+
+          <div class="ep-social-row">
+            <button type="button" class="ep-social-btn" id="epGoogleAuthBtn">
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              </svg>
+              Google
+            </button>
+            <button type="button" class="ep-social-btn" id="epFacebookAuthBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+              Facebook
+            </button>
+          </div>
+
+          <div class="ep-test-note">Preview/Test Mode — No backend API connected yet</div>
         </div>
       `;
-      document.body.appendChild(modal);
+      document.body.appendChild(backdrop);
 
-      function completeTestLogin() {
+      const tabs = backdrop.querySelectorAll('.ep-mode-tab');
+      const nameGroup = document.getElementById('epNameGroup');
+      const modalTitle = document.getElementById('epModalTitle');
+      const submitBtn = document.getElementById('epEmailSubmitBtn');
+      const form = document.getElementById('epEmailAuthForm');
+      let mode = 'signin';
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          mode = tab.getAttribute('data-auth-mode');
+          tabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          if (mode === 'signup') {
+            nameGroup.style.display = 'block';
+            modalTitle.textContent = 'Create an EPatraSeva Account';
+            submitBtn.textContent = 'Sign Up with Email';
+          } else {
+            nameGroup.style.display = 'none';
+            modalTitle.textContent = 'Sign In to EPatraSeva';
+            submitBtn.textContent = 'Sign In with Email';
+          }
+        });
+      });
+
+      function finishTestAuth(providerLabel) {
         localStorage.setItem('epatraseva_logged_in', '1');
-        closeLoginModal();
+        console.log('[EPatraSeva Test Auth] Signed in via:', providerLabel);
+        closeAuthModal();
         if (typeof pendingAction === 'function') {
-          const runAfterLogin = pendingAction;
+          const runAfter = pendingAction;
           pendingAction = null;
-          runAfterLogin();
+          runAfter();
         }
       }
 
-      // Allows login.html to notify main.js when a form/button inside login.html is submitted
-      window.addEventListener('message', (event) => {
-        if (event.data && event.data.type === 'EPATRA_LOGIN_SUCCESS') {
-          completeTestLogin();
-        }
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        finishTestAuth(mode === 'signup' ? 'email-signup' : 'email-signin');
       });
 
-      document.getElementById('epDemoLoginBtn').addEventListener('click', completeTestLogin);
-      document.getElementById('epLoginModalClose').addEventListener('click', closeLoginModal);
-
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeLoginModal();
+      document.getElementById('epGoogleAuthBtn').addEventListener('click', () => {
+        finishTestAuth('google');
       });
 
+      document.getElementById('epFacebookAuthBtn').addEventListener('click', () => {
+        finishTestAuth('facebook');
+      });
+
+      document.getElementById('epAuthClose').addEventListener('click', closeAuthModal);
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeAuthModal();
+      });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.classList.contains('open')) {
-          closeLoginModal();
+        if (e.key === 'Escape' && backdrop.classList.contains('open')) {
+          closeAuthModal();
         }
       });
     }
 
-    function openLoginModal(afterLoginCallback) {
-      ensureLoginModal();
-      pendingAction = afterLoginCallback || null;
-      const iframe = document.getElementById('epLoginIframe');
-      if (iframe && !iframe.getAttribute('src')) {
-        iframe.setAttribute('src', 'login.html');
-      }
-      document.getElementById('epLoginModalBackdrop').classList.add('open');
+    function openAuthModal(afterAuthCallback) {
+      ensureAuthModal();
+      pendingAction = afterAuthCallback || null;
+      document.getElementById('epAuthModalBackdrop').classList.add('open');
     }
 
-    function closeLoginModal() {
-      const modal = document.getElementById('epLoginModalBackdrop');
-      if (modal) modal.classList.remove('open');
+    function closeAuthModal() {
+      const backdrop = document.getElementById('epAuthModalBackdrop');
+      if (backdrop) backdrop.classList.remove('open');
     }
 
-    // Optional helper for testing in browser console: EPatraAuth.logout() / EPatraAuth.open()
+    // Console helpers for testing: EPatraAuth.open() / EPatraAuth.logout()
     window.EPatraAuth = {
-      open: openLoginModal,
-      close: closeLoginModal,
+      open: openAuthModal,
+      close: closeAuthModal,
       logout: () => localStorage.removeItem('epatraseva_logged_in'),
       isLoggedIn: isUserLoggedIn
     };
@@ -247,34 +398,35 @@
     });
 
 
-    /* ---------- 4. REDIRECTIONS & POPUP TRIGGER ---------- */
+    /* ---------- 4. REDIRECTIONS & AUTH POPUP TRIGGER ---------- */
     function handleRedirect(target) {
       if (!target) return;
       console.log('[EPatraSeva] Redirecting to:', target);
       window.location.href = target;
     }
 
+    // Gated [data-redirect] elements (hero buttons, service cards, CTA button)
     document.querySelectorAll('[data-redirect]').forEach(el => {
       const target = el.getAttribute('data-redirect');
 
-      const onAction = (e) => {
+      const triggerGatedRedirect = (e) => {
         e.preventDefault();
         if (!isUserLoggedIn()) {
-          openLoginModal(() => handleRedirect(target));
+          openAuthModal(() => handleRedirect(target));
         } else {
           handleRedirect(target);
         }
       };
 
-      el.addEventListener('click', onAction);
+      el.addEventListener('click', triggerGatedRedirect);
       if (el.getAttribute('role') === 'button') {
         el.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') onAction(e);
+          if (e.key === 'Enter' || e.key === ' ') triggerGatedRedirect(e);
         });
       }
     });
 
-    // Trigger login.html popup on other buttons when not signed in
+    // Gated buttons / .btn / [role="button"] (excluding slider, menu, FAQ, and modal controls)
     document.addEventListener('click', (e) => {
       if (isUserLoggedIn()) return;
 
@@ -284,7 +436,7 @@
       if (
         btn.hasAttribute('data-redirect') ||
         btn.hasAttribute('data-no-auth') ||
-        btn.closest('#epLoginModalBackdrop') ||
+        btn.closest('#epAuthModalBackdrop') ||
         btn.closest('.faq-item') ||
         btn.id === 'prevSlide' ||
         btn.id === 'nextSlide' ||
@@ -298,7 +450,7 @@
       e.stopImmediatePropagation();
 
       const href = btn.getAttribute('href');
-      openLoginModal(() => {
+      openAuthModal(() => {
         if (href && href !== '#' && !href.startsWith('#')) {
           window.location.href = href;
         } else {
